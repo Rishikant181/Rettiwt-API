@@ -15,7 +15,6 @@ export interface IXChatSigningKey {
 	identityPublicKeySignature: string;
 }
 
-/** @internal */
 export interface IXChatEvent {
 	type: string;
 	id?: string;
@@ -31,23 +30,114 @@ export interface IXChatEvent {
 	}>;
 }
 
-/** @internal */
-export interface IXChatDecryptResult {
-	messages: Array<{ event: IXChatEvent; originalB64?: string }>;
-	errors: Record<string, string>;
+export interface IXChatDecryptedEvent {
+	/** The decrypted event. */
+	event: IXChatEvent;
+	/** Original base64 event string (for reference). */
+	originalB64?: string;
 }
 
-/** @internal */
-export interface IXChatClient {
-	decryptEvents(events: string[]): IXChatDecryptResult;
-	free(): void;
-	hasIdentityKey(): boolean;
-	lock(): void;
-	setCacheKeys(enabled: boolean): void;
-	setIdentity(userId: string, signingKeyVersion: string): void;
-	setSigningKeys(signingKeys: IXChatSigningKey[]): void;
-	unlock(pin: string | Uint8Array): Promise<void>;
+export interface IXChatConversationKeyResult {
+	keys: IXChatConversationKeyMap;
+	keysByConversation: { [conversationId: string]: IXChatConversationKeyMap };
+	latestVersion: string | null;
+	latestVersions: { [conversationId: string]: string };
 }
+
+export type IXChatConversationKeyMap = { [version: string]: Uint8Array };
+
+export interface IXChatUnverifiedKeyChange {
+	/** Why its signature did not verify. */
+	reason: 'missingSigningKey' | 'rejectedSigningKey' | 'invalidSignature' | 'unverifiable';
+	/**
+	 * Whether its key was left out of `conversationKeys`, so the messages of
+	 * its conversation under that key version did not decrypt. A key that was
+	 * kept decrypts messages but never becomes the version to encrypt with.
+	 */
+	keyDropped: boolean;
+	conversationId: string | null;
+	conversationKeyVersion: string;
+	senderId: string | null;
+	publicKeyVersion: string | null;
+}
+
+export interface IXChatUndecryptableKeyChange {
+	reason: 'locked' | 'notARecipient' | 'otherKeyVersion' | 'decryptionFailed';
+	conversationId: string | null;
+	conversationKeyVersion: string;
+	senderId: string | null;
+}
+
+export interface IXChatRejectedSigningKey {
+	userId: string;
+	publicKeyVersion: string;
+}
+
+export interface IXChatMissingSigningKey {
+	userId: string;
+	publicKeyVersion: string;
+}
+
+export interface IXChatDecryptResult {
+	/** @deprecated Prefer `events`. Kept for backward compatibility. */
+	messages: Array<{ event: IXChatEvent; originalB64?: string }>;
+	/** The events that decrypted, in batch order, of every event type. */
+	events: IXChatDecryptedEvent[];
+	/** Extracted conversation keys (for caching). */
+	conversationKeys: IXChatConversationKeyResult;
+	/**
+	 * Event index → error message, for each event left out of `events`: one
+	 * that failed, or one decrypt drops, such as a member removal's title or
+	 * description re-encrypted under the new key.
+	 */
+	errors: { [index: string]: string };
+	/**
+	 * Event index → key change, for each key change whose signature did not
+	 * verify: why, and whether its key was dropped.
+	 */
+	unverifiedKeyChanges: { [index: string]: IXChatUnverifiedKeyChange };
+	/**
+	 * Event index → key change, for each key change whose conversation key
+	 * this identity could not decrypt: why. Such a key change gives the batch
+	 * no key, so the messages of its conversation under its key version did
+	 * not decrypt.
+	 */
+	undecryptableKeyChanges: { [index: string]: IXChatUndecryptableKeyChange };
+	/**
+	 * Signing key index → signing key, for each of the signing keys the call
+	 * verified with (`signingKeys`, or the stored ones when it was given none)
+	 * that it left out because its identity binding does not verify. An event
+	 * signed with such a key does not verify.
+	 */
+	rejectedSigningKeys: { [index: string]: IXChatRejectedSigningKey };
+	/**
+	 * Event index → signing key, for each signed event, of any type, whose
+	 * sender's signing key at the version it names was not among the signing
+	 * keys the call verified with. Under the default reject-unverified policy
+	 * such an event is in `errors`; otherwise it is in `events`, unverified. A
+	 * key change listed here is also in `unverifiedKeyChanges` when this
+	 * identity decrypted its key. missingPublicKeys reads the users to fetch
+	 * keys for from this map.
+	 */
+	missingSigningKeys: { [index: string]: IXChatMissingSigningKey };
+}
+
+export interface IXChatDecryptEventsParams {
+	events: string[];
+	signingKeys?: IXChatSigningKey[] | null;
+}
+
+export interface IXChatPublicKeyRecord {
+	publicKeyVersion?: string | number | null;
+	publicKey?: string | null;
+	signingPublicKey?: string | null;
+	identityPublicKeySignature?: string | null;
+	// eslint-disable-next-line @typescript-eslint/no-explicit-any
+	[field: string]: any;
+}
+
+export type IXChatPublicKeyRecords = { [userId: string]: IXChatPublicKeyRecord[] };
+export type IXChatResolvePublicKeys = (userIds: string[]) => IXChatPublicKeyRecords | Promise<IXChatPublicKeyRecords>;
 
 /** The session capabilities required to decrypt XChat conversation history. */
 export interface IXChatDecryptor {
