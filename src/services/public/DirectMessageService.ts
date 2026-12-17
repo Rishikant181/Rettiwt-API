@@ -1,5 +1,3 @@
-import { PublicKeyRecords } from '@xdevplatform/chat-xdk';
-
 import { Extractors } from '../../collections/Extractors';
 import { ResourceType } from '../../enums/Resource';
 import { Conversation } from '../../models/data/Conversation';
@@ -10,9 +8,9 @@ import { IDMConversationOptions } from '../../types/args/FetchArgs';
 import { IConversationPageResponse } from '../../types/raw/dm/ConversationPage';
 import { IInboxInitialResponse, Conversation as RawConversation } from '../../types/raw/dm/InboxInitial';
 import { IInboxTimelineResponse } from '../../types/raw/dm/InboxTimeline';
-import { IXChatConversationData, IXChatInitialPageResponse } from '../../types/raw/dm/XChatInitialPage';
+import { IInitialXChatPageResponse, IXChatInboxPageConversationData } from '../../types/raw/dm/InitialXChatPage';
 import { IXChatPublicKeysResponse } from '../../types/raw/dm/XChatPublicKeys';
-import { IXChatSigningKey } from '../../types/XChatSession';
+import { IXChatPublicKeyRecords, IXChatSigningKey } from '../../types/XChatSession';
 
 import { FetcherService } from './FetcherService';
 
@@ -47,8 +45,8 @@ export class DirectMessageService extends FetcherService {
 		return /^\d+-\d+$/.test(conversationId) ? conversationId.replace('-', ':') : conversationId;
 	}
 
-	private static _toPublicKeyRecords(response: IXChatPublicKeysResponse): PublicKeyRecords {
-		const records: PublicKeyRecords = {};
+	private static _toPublicKeyRecords(response: IXChatPublicKeysResponse): IXChatPublicKeyRecords {
+		const records: IXChatPublicKeyRecords = {};
 
 		for (const user of response.data?.user_results_by_rest_ids ?? []) {
 			const userId = user.rest_id;
@@ -108,7 +106,7 @@ export class DirectMessageService extends FetcherService {
 		);
 	}
 
-	private _cacheConversationData(conversationItems: IXChatConversationData[]): void {
+	private _cacheConversationData(conversationItems: IXChatInboxPageConversationData[]): void {
 		for (const conversationData of conversationItems) {
 			this._xChatSession?.setConversationData(
 				conversationData.conversation_detail.conversation_id,
@@ -123,13 +121,13 @@ export class DirectMessageService extends FetcherService {
 		}
 	}
 
-	private async _getConversationData(conversationId: string): Promise<IXChatConversationData | undefined> {
+	private async _getConversationData(conversationId: string): Promise<IXChatInboxPageConversationData | undefined> {
 		const cached = this._xChatSession?.getConversationData(conversationId);
 		if (cached) {
 			return cached;
 		}
 
-		const response = await this.request<IXChatInitialPageResponse>(ResourceType.DM_XCHAT_INITIAL_PAGE, {});
+		const response = await this.request<IInitialXChatPageResponse>(ResourceType.DM_XCHAT_INITIAL_PAGE, {});
 		this._cacheConversationData(response.data.data?.get_initial_chat_page?.items);
 
 		return this._xChatSession?.getConversationData(conversationId);
@@ -167,7 +165,7 @@ export class DirectMessageService extends FetcherService {
 	/* Hook for chat.setResolvePublicKeys to get missing signing keys on demand
 		 The hook is only used while using chat's async methods (e.g. decryptEventsAsync)
 		 Note: Using chat.setResolvePublicKeys will set setCacheKeys(true) */
-	private readonly _publicKeysResolver = async (userIds: string[]): Promise<PublicKeyRecords> => {
+	private readonly _publicKeysResolver = async (userIds: string[]): Promise<IXChatPublicKeyRecords> => {
 		const response = await this._getXChatPublicKeys(userIds);
 		return DirectMessageService._toPublicKeyRecords(response);
 	};
