@@ -184,6 +184,7 @@ export * from './types/RettiwtConfig';
 export * from './types/XChatSession';
 export { IConversationTimelineResponse as IRawConversationTimelineResponse } from './types/raw/dm/Conversation';
 export { IConversationPageResponse as IRawConversationPageResponse } from './types/raw/dm/ConversationPage';
+export { IInitialXChatPageResponse as IRawInitialXChatPageResponse } from './types/raw/dm/InitialXChatPage';
 export { IInboxInitialResponse as IRawInboxInitialResponse } from './types/raw/dm/InboxInitial';
 export { IInboxTimelineResponse as IRawInboxTimelineResponse } from './types/raw/dm/InboxTimeline';
 export { IUserUpdatesResponse as IRawUserUpdatesResponse } from './types/raw/dm/UserUpdates';

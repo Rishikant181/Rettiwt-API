@@ -57,6 +57,7 @@ export const Requests: { [key in keyof typeof ResourceType]: (args: IFetchArgs |
 	MEDIA_METADATA_CREATE: (args: IPostArgs) => MediaRequests.createMetadata(args.mediaMetadata!),
 
 	DM_CONVERSATION: (args: IFetchArgs) => DMRequests.conversation(args.conversationId!, args.maxId),
+	DM_XCHAT_INITIAL_PAGE: () => DMRequests.xChatInitialPage(),
 	DM_XCHAT_PUBLIC_KEYS: (args: IFetchArgs) => DMRequests.xChatPublicKeys(args.ids!, args.includeJuiceboxTokens),
 	DM_INBOX_INITIAL_STATE: () => DMRequests.inboxInitial(),
 	DM_INBOX_TIMELINE: (args: IFetchArgs) => DMRequests.inboxTimeline(args.maxId),
