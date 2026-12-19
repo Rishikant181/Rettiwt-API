@@ -38,7 +38,7 @@
 		"@types/node": "^22.13.1",
 		"@typescript-eslint/eslint-plugin": "^8.24.0",
 		"@typescript-eslint/parser": "^8.24.0",
-		"@xdevplatform/chat-xdk": "^0.5.0",
+		"@xdevplatform/chat-xdk": "^0.8.2",
 		"eslint": "^9.20.1",
 		"eslint-plugin-import": "^2.31.0",
 		"eslint-plugin-tsdoc": "^0.5.2",
@@ -62,7 +62,7 @@
 		"x-client-transaction-id": "^0.3.2"
 	},
 	"peerDependencies": {
-		"@xdevplatform/chat-xdk": "^0.5.0",
+		"@xdevplatform/chat-xdk": "^0.8.2",
 		"juicebox-sdk": "^0.3.7"
 	},
 	"peerDependenciesMeta": {
