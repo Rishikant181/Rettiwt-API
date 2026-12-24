@@ -22,4 +22,10 @@ export interface ICursoredData<
 
 	/** The cursor to the next batch of data. */
 	next: string;
+
+	/**
+	 * The cursor to the previous (more recent) batch of data, when the endpoint provides a top cursor.
+	 * Empty string when the endpoint does not return one.
+	 */
+	previous: string;
 }

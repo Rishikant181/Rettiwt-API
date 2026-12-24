@@ -23,4 +23,7 @@ export interface INotification {
 
 	/** The type of notification. */
 	type?: NotificationType;
+
+	/** The relative URL of the notification (e.g. `/2/notifications/view/...json`), when provided by X. */
+	url?: string;
 }

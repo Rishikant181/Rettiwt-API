@@ -6,6 +6,7 @@ import { output } from '../helper/CliUtils';
 import { TweetFilter } from '../models/args/FetchArgs';
 import { Rettiwt } from '../Rettiwt';
 import { ITweetFilter } from '../types/args/FetchArgs';
+import { MediaCategory } from '../types/args/PostArgs';
 
 /**
  * Creates a new 'tweet' command which uses the given Rettiwt instance.
@@ -174,12 +175,33 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 		.argument('<id>', 'The id of the tweet')
 		.argument('[count]', 'The number of retweeters to fetch')
 		.argument('[cursor]', 'The cursor to the batch of retweeters to fetch')
-		.action(async (id: string, count?: string, cursor?: string) => {
+		.option('--quoters-only', 'Return only the users who quoted the tweet')
+		.option('--include-quoters', 'Also include the users who quoted the tweet')
+		.action(async (id: string, count?: string, cursor?: string, options?: { quotersOnly?: boolean; includeQuoters?: boolean }) => {
 			try {
-				const users = await rettiwt.tweet.retweeters(id, count ? parseInt(count) : undefined, cursor);
+				const users = await rettiwt.tweet.retweeters(id, count ? parseInt(count) : undefined, cursor, {
+					quotersOnly: options?.quotersOnly,
+					includeQuoters: options?.includeQuoters,
+				});
 				output(users);
 			} catch (error) {
-				output(error);
+				output(error instanceof Error ? error.message : error);
+			}
+		});
+
+	// Quoters
+	tweet
+		.command('quoters')
+		.description('Fetch the list of users who quoted the given tweet')
+		.argument('<id>', 'The id of the tweet')
+		.argument('[count]', 'The number of quote tweets to inspect')
+		.argument('[cursor]', 'The cursor to the batch of quote tweets to fetch')
+		.action(async (id: string, count?: string, cursor?: string) => {
+			try {
+				const users = await rettiwt.tweet.quoters(id, count ? parseInt(count) : undefined, cursor);
+				output(users);
+			} catch (error) {
+				output(error instanceof Error ? error.message : error);
 			}
 		});
 
@@ -347,12 +369,26 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 		.command('upload')
 		.description('Upload a media file and returns the alloted id (valid for 24 hrs)')
 		.argument('<path>', 'The path to the media to upload')
-		.action(async (path: string) => {
+		.option('-c, --category <category>', 'The media category (tweet_image, tweet_gif, tweet_video, dm_image, dm_gif, dm_video)')
+		.action(async (path: string, options?: { category?: string }) => {
 			try {
-				const id = await rettiwt.tweet.upload(path);
+				const categories: MediaCategory[] = [
+					'tweet_image',
+					'tweet_gif',
+					'tweet_video',
+					'dm_image',
+					'dm_gif',
+					'dm_video',
+				];
+				if (options?.category && !categories.includes(options.category as MediaCategory)) {
+					throw new Error(`Invalid media category '${options.category}'. Valid values: ${categories.join(', ')}`);
+				}
+				const id = await rettiwt.tweet.upload(path, {
+					mediaCategory: options?.category as MediaCategory | undefined,
+				});
 				output(id);
 			} catch (error) {
-				output(error);
+				output(error instanceof Error ? error.message : error);
 			}
 		});
 
