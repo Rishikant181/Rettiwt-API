@@ -26,6 +26,7 @@ export class CursoredData<
 > implements ICursoredData<T> {
 	public list: T[];
 	public next: string;
+	public previous: string;
 
 	/**
 	 * @param response - The raw response.
@@ -35,19 +36,24 @@ export class CursoredData<
 		// Initializing defaults
 		this.list = [];
 		this.next = '';
+		this.previous = '';
 
 		if (type == BaseType.TWEET) {
 			this.list = Tweet.timeline(response) as T[];
 			this.next = findByFilter<IRawCursor>(response, 'cursorType', 'Bottom')[0]?.value ?? '';
+			this.previous = findByFilter<IRawCursor>(response, 'cursorType', 'Top')[0]?.value ?? '';
 		} else if (type == BaseType.USER) {
 			this.list = User.timeline(response) as T[];
 			this.next = findByFilter<IRawCursor>(response, 'cursorType', 'Bottom')[0]?.value ?? '';
+			this.previous = findByFilter<IRawCursor>(response, 'cursorType', 'Top')[0]?.value ?? '';
 		} else if (type == BaseType.LIST) {
 			this.list = List.timeline(response) as T[];
 			this.next = findByFilter<IRawCursor>(response, 'cursorType', 'Bottom')[0]?.value ?? '';
+			this.previous = findByFilter<IRawCursor>(response, 'cursorType', 'Top')[0]?.value ?? '';
 		} else if (type == BaseType.NOTIFICATION) {
 			this.list = Notification.list(response) as T[];
 			this.next = findByFilter<IRawCursor>(response, 'cursorType', 'Bottom')[0]?.value ?? '';
+			this.previous = findByFilter<IRawCursor>(response, 'cursorType', 'Top')[0]?.value ?? '';
 		} else if (type == BaseType.BOOKMARK_FOLDER) {
 			this.list = BookmarkFolder.list(response) as T[];
 			const sliceInfo = (response as IUserBookmarkFoldersResponse)?.data?.viewer?.user_results?.result
@@ -67,6 +73,7 @@ export class CursoredData<
 		return {
 			list: this.list.map((item) => item.toJSON() as T),
 			next: this.next,
+			previous: this.previous,
 		};
 	}
 }

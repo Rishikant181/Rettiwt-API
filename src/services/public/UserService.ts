@@ -1003,6 +1003,46 @@ export class UserService extends FetcherService {
 	}
 
 	/**
+	 * Fetch a single, cursor-paginated batch of notifications of the logged in user.
+	 *
+	 * Use `previous` (top cursor) to move towards more recent notifications, and `next` (bottom cursor) to load older ones.
+	 *
+	 * @param count - The number of notifications to fetch (default 40).
+	 * @param cursor - The cursor to the batch of notifications to fetch.
+	 *
+	 * @returns The batch of notifications along with its pagination cursors.
+	 *
+	 * @example
+	 *
+	 * ```ts
+	 * import { Rettiwt } from 'rettiwt-api';
+	 *
+	 * const rettiwt = new Rettiwt({ apiKey: API_KEY });
+	 *
+	 * rettiwt.user.notificationsBatch(40)
+	 * .then(res => {
+	 * 	console.log(res.list.length, res.next, res.previous);
+	 * })
+	 * .catch(err => {
+	 * 	console.log(err);
+	 * });
+	 * ```
+	 */
+	public async notificationsBatch(count?: number, cursor?: string): Promise<CursoredData<Notification>> {
+		const resource = ResourceType.USER_NOTIFICATIONS;
+
+		const response = await this.request<IUserNotificationsResponse>(resource, {
+			count: count ?? 40,
+			cursor: cursor,
+		});
+
+		// Deserializing response
+		const data = Extractors[resource](response.data);
+
+		return data;
+	}
+
+	/**
 	 * Get the recommended feed of the logged in user.
 	 *
 	 * @param cursor - The cursor to the batch of feed items to fetch.

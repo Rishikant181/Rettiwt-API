@@ -248,6 +248,24 @@ export interface IListUpdates {
 }
 
 /**
+ * Who is allowed to reply to a posted tweet.
+ *
+ * @public
+ */
+export type TweetReplySettings = 'everyone' | 'following' | 'mentionedUsers';
+
+/**
+ * The category of an uploaded media item, sent to X as `media_category`.
+ *
+ * @remarks
+ * - `tweet_image`, `tweet_gif`, `tweet_video`: media to be attached to a tweet.
+ * - `dm_image`, `dm_gif`, `dm_video`: media to be sent in a direct message.
+ *
+ * @public
+ */
+export type MediaCategory = 'tweet_image' | 'tweet_gif' | 'tweet_video' | 'dm_image' | 'dm_gif' | 'dm_video';
+
+/**
  * Configuration for the new tweet to be posted.
  *
  * @public
@@ -269,8 +287,25 @@ export interface INewTweet {
 	/** The id of the Tweet to which the given Tweet must be a reply. */
 	replyTo?: string;
 
-	/** The date/time at which the tweet is to be scheduled for posting. */
+	/**
+	 * The date/time at which the tweet is to be scheduled for posting.
+	 */
 	scheduleFor?: Date;
+
+	/**
+	 * Who is allowed to reply to the tweet.
+	 *
+	 * @defaultValue 'everyone'
+	 *
+	 * @remarks
+	 * - `'everyone'`: anyone can reply.
+	 * - `'following'`: only accounts the author follows can reply.
+	 * - `'mentionedUsers'`: only accounts mentioned in the tweet can reply.
+	 *
+	 * @remarks
+	 * Only applies to `tweet.post` for regular (up to 280 character) tweets. Ignored for scheduled tweets and long-form tweets.
+	 */
+	replySettings?: TweetReplySettings;
 
 	/**
 	 * The text for the tweet to be created.
@@ -311,6 +346,14 @@ export interface IUploadArgs {
 
 	/** The media file to be uploaded. */
 	media?: string | ArrayBuffer;
+
+	/**
+	 * The category of the media to upload, sent as `media_category` on the upload INIT request.
+	 *
+	 * @remarks
+	 * Use `tweet_gif` / `dm_gif` for silent looping mp4 files that should behave as GIFs.
+	 */
+	mediaCategory?: MediaCategory;
 
 	/**
 	 * The size (in bytes) of the media file to be uploaded.

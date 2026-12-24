@@ -1,6 +1,7 @@
 import { statSync } from 'fs';
 
 import { Extractors } from '../../collections/Extractors';
+import { BaseType } from '../../enums/Data';
 import { ResourceType } from '../../enums/Resource';
 import { TweetRepliesSortType } from '../../enums/Tweet';
 import { CursoredData } from '../../models/data/CursoredData';
@@ -8,8 +9,8 @@ import { Tweet } from '../../models/data/Tweet';
 import { User } from '../../models/data/User';
 
 import { RettiwtConfig } from '../../models/RettiwtConfig';
-import { ITweetFilter } from '../../types/args/FetchArgs';
-import { IMediaMetadataArgs, INewTweet } from '../../types/args/PostArgs';
+import { IRetweetersOptions, ITweetFilter } from '../../types/args/FetchArgs';
+import { IMediaMetadataArgs, INewTweet, IUploadArgs } from '../../types/args/PostArgs';
 import { IMediaInitializeUploadResponse } from '../../types/raw/media/InitalizeUpload';
 
 import { ITweetBookmarkResponse } from '../../types/raw/tweet/Bookmark';
@@ -45,6 +46,52 @@ export class TweetService extends FetcherService {
 	 */
 	public constructor(config: RettiwtConfig) {
 		super(config);
+	}
+
+	/**
+	 * Decodes the combined pagination cursor used by `retweeters` with the `includeQuoters` option.
+	 *
+	 * A plain (legacy) retweeters cursor is passed through as the retweeters cursor, with the quoters cursor unset.
+	 *
+	 * @param cursor - The combined cursor returned by a previous call.
+	 *
+	 * @returns The decoded retweeters and quoters cursors.
+	 */
+	private _decodeCombinedCursor(cursor?: string): { quoters?: string; retweeters?: string } {
+		const prefix = 'v1|r:';
+		if (!cursor || !cursor.startsWith(prefix)) {
+			return { retweeters: cursor };
+		}
+
+		const rest = cursor.slice(prefix.length);
+		const separator = rest.indexOf('|q:');
+		if (separator < 0) {
+			return { retweeters: cursor };
+		}
+
+		try {
+			return {
+				retweeters: decodeURIComponent(rest.slice(0, separator)) || undefined,
+				quoters: decodeURIComponent(rest.slice(separator + 3)) || undefined,
+			};
+		} catch {
+			return { retweeters: cursor };
+		}
+	}
+
+	/**
+	 * Encodes the retweeters and quoters cursors into a single opaque cursor for `retweeters` with `includeQuoters`.
+	 *
+	 * @param retweeters - The bottom cursor of the retweeters batch (empty string if none).
+	 * @param quoters - The bottom cursor of the quote-tweets search batch (empty string if none).
+	 *
+	 * @returns The combined cursor, or empty string if both cursors are empty.
+	 */
+	private _encodeCombinedCursor(retweeters: string, quoters: string): string {
+		if (!retweeters && !quoters) {
+			return '';
+		}
+		return `v1|r:${encodeURIComponent(retweeters)}|q:${encodeURIComponent(quoters)}`;
 	}
 
 	/**
@@ -395,6 +442,58 @@ export class TweetService extends FetcherService {
 	}
 
 	/**
+	 * Get the list of users who quoted a tweet, i.e. posted a quote tweet of it.
+	 *
+	 * @param id - The ID of the target tweet.
+	 * @param count - The number of quoters to fetch.
+	 * @param cursor - The cursor to the batch of quoters to fetch.
+	 *
+	 * @returns The users who quoted the given tweet, de-duplicated and ordered by the search timeline.
+	 *
+	 * @example
+	 *
+	 * ```ts
+	 * import { Rettiwt } from 'rettiwt-api';
+	 *
+	 * // Creating a new Rettiwt instance using the given 'API_KEY'
+	 * const rettiwt = new Rettiwt({ apiKey: API_KEY });
+	 *
+	 * // Fetching users who quoted the Tweet with id '1234567890'
+	 * rettiwt.tweet.quoters('1234567890')
+	 * .then(res => {
+	 * 	console.log(res);
+	 * })
+	 * .catch(err => {
+	 * 	console.log(err);
+	 * });
+	 * ```
+	 *
+	 * @remarks
+	 * Quote tweets are found through the `quoted_tweet_id` search operator, so `next` is the search cursor and
+	 * `count` is the number of quote tweets inspected per batch, not a hard upper bound on returned users.
+	 */
+	public async quoters(id: string, count?: number, cursor?: string): Promise<CursoredData<User>> {
+		const quotes = await this.search({ quoted: id }, count, cursor);
+
+		const list: User[] = [];
+		const seen = new Set<string>();
+
+		for (const tweet of quotes.list) {
+			if (tweet.tweetBy && !seen.has(tweet.tweetBy.id)) {
+				seen.add(tweet.tweetBy.id);
+				list.push(tweet.tweetBy);
+			}
+		}
+
+		const data = new CursoredData<User>({}, BaseType.USER);
+		data.list = list;
+		data.next = quotes.next;
+		data.previous = quotes.previous;
+
+		return data;
+	}
+
+	/**
 	 * Get the list of replies to a tweet.
 	 *
 	 * If the target tweet is a thread,
@@ -492,8 +591,18 @@ export class TweetService extends FetcherService {
 	 * @param id - The ID of the target tweet.
 	 * @param count - The number of retweeters to fetch, must be \<= 100.
 	 * @param cursor - The cursor to the batch of retweeters to fetch.
+	 * @param options - Options to fetch users who quoted the tweet instead of/alongside retweeters.
 	 *
-	 * @returns The list of users who retweeted the given tweet.
+	 * @returns The list of users who retweeted (and, with `includeQuoters`, quoted) the given tweet.
+	 *
+	 * @remarks
+	 * - `quotersOnly` and `includeQuoters` cannot be combined; an error is thrown if both are set.
+	 * - `quotersOnly` is an alias for {@link quoters}: `count` is the number of quote tweets inspected per batch
+	 * (at most 20, as with search) and `next`/`previous` are search cursors.
+	 * - `includeQuoters` fetches one retweeters batch and one quote-tweets search batch in parallel, merges them without
+	 * duplicates and returns a combined opaque cursor in `next` that advances both sources. The result may contain up to
+	 * `count` retweeters plus the authors of up to 20 quote tweets (this can be more than `count` users in total).
+	 * `previous` is the retweeters top cursor only, not a combined cursor.
 	 *
 	 * @example
 	 *
@@ -513,8 +622,54 @@ export class TweetService extends FetcherService {
 	 * });
 	 * ```
 	 */
-	public async retweeters(id: string, count?: number, cursor?: string): Promise<CursoredData<User>> {
+	public async retweeters(
+		id: string,
+		count?: number,
+		cursor?: string,
+		options?: IRetweetersOptions,
+	): Promise<CursoredData<User>> {
 		const resource = ResourceType.TWEET_RETWEETERS;
+
+		// Conflicting options
+		if (options?.quotersOnly && options.includeQuoters) {
+			throw new Error('The options quotersOnly and includeQuoters cannot be used together');
+		}
+
+		// Only the users who quoted the tweet were asked for
+		if (options?.quotersOnly) {
+			return this.quoters(id, count, cursor);
+		}
+
+		// Both retweeters and quote-tweet authors were asked for
+		if (options?.includeQuoters) {
+			const decodedCursor = this._decodeCombinedCursor(cursor);
+
+			// Fetching both sources in parallel and merging them without duplicates
+			const [retweetersResponse, quotes] = await Promise.all([
+				this.request<ITweetRetweetersResponse>(resource, {
+					id: id,
+					count: count,
+					cursor: decodedCursor.retweeters,
+				}),
+				this.search({ quoted: id }, count, decodedCursor.quoters),
+			]);
+
+			// Deserializing response
+			const data: CursoredData<User> = Extractors[resource](retweetersResponse.data);
+
+			const seen = new Set<string>(data.list.map((user) => user.id));
+			for (const tweet of quotes.list) {
+				if (tweet.tweetBy && !seen.has(tweet.tweetBy.id)) {
+					seen.add(tweet.tweetBy.id);
+					data.list.push(tweet.tweetBy);
+				}
+			}
+
+			// Encoding both bottom cursors so the next call continues both sources
+			data.next = this._encodeCombinedCursor(data.next, quotes.next);
+
+			return data;
+		}
 
 		// Fetching raw list of retweeters
 		const response = await this.request<ITweetRetweetersResponse>(resource, {
@@ -524,7 +679,7 @@ export class TweetService extends FetcherService {
 		});
 
 		// Deserializing response
-		const data = Extractors[resource](response.data);
+		const data: CursoredData<User> = Extractors[resource](response.data);
 
 		return data;
 	}
@@ -947,13 +1102,14 @@ export class TweetService extends FetcherService {
 	 * - The uploaded media exists for 24 hrs within which it can be included in a tweet to be posted.
 	 * If not posted in a tweet within this period, the uploaded media is removed.
 	 * - Instead of a path to the media, an ArrayBuffer containing the media can also be uploaded.
+	 * - Use `options.mediaCategory` (e.g. `tweet_gif` or `dm_gif`) for silent looping mp4 files that should behave as GIFs.
 	 */
-	public async upload(media: string | ArrayBuffer): Promise<string> {
+	public async upload(media: string | ArrayBuffer, options?: Pick<IUploadArgs, 'mediaCategory'>): Promise<string> {
 		// INITIALIZE
 		const size = typeof media == 'string' ? statSync(media).size : media.byteLength;
 		const id: string = (
 			await this.request<IMediaInitializeUploadResponse>(ResourceType.MEDIA_UPLOAD_INITIALIZE, {
-				upload: { size: size },
+				upload: { size: size, mediaCategory: options?.mediaCategory },
 			})
 		).data.media_id_string;
 

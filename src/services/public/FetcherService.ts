@@ -24,6 +24,26 @@ import { ErrorService } from '../internal/ErrorService';
 import { LogService } from '../internal/LogService';
 
 /**
+ * Cached transaction client state, shared by all services using the same config.
+ */
+interface ITransactionCache {
+	/** In-flight transaction client creation, so parallel requests share a single homepage fetch. */
+	pending?: Promise<ClientTransaction>;
+
+	/** Cached transaction client used to generate x-client-transaction-id headers. */
+	transaction?: ClientTransaction;
+
+	/** Timestamp (ms) at which the cached transaction client was created. */
+	transactionAt: number;
+}
+
+/** How long a transaction client stays valid before the X homepage is fetched again (ms). */
+const TransactionTtlMs = 10 * 60 * 1000;
+
+/** Per-config transaction caches, so all services of a Rettiwt instance share one transaction client. */
+const TransactionCaches = new WeakMap<RettiwtConfig, ITransactionCache>();
+
+/**
  * The base service that handles all HTTP requests.
  *
  * @public
@@ -93,6 +113,52 @@ export class FetcherService {
 	}
 
 	/**
+	 * Returns a reusable transaction client, fetching the X homepage only when the cache is empty or expired.
+	 *
+	 * @returns The transaction client to generate transaction IDs with.
+	 */
+	private async _getTransaction(): Promise<ClientTransaction> {
+		const cache = this._getTransactionCache();
+
+		if (cache.transaction && Date.now() - cache.transactionAt < TransactionTtlMs) {
+			return cache.transaction;
+		}
+
+		if (!cache.pending) {
+			cache.pending = (async (): Promise<ClientTransaction> => {
+				// Get the X homepage HTML document (using utility function)
+				const document = await this._handleXMigration();
+
+				// Create and initialize ClientTransaction instance
+				const transaction = await ClientTransaction.create(document);
+
+				cache.transaction = transaction;
+				cache.transactionAt = Date.now();
+
+				return transaction;
+			})().finally(() => {
+				cache.pending = undefined;
+			});
+		}
+
+		return cache.pending;
+	}
+
+	/**
+	 * Returns the shared transaction cache of this instance's config, creating it when needed.
+	 *
+	 * @returns The transaction cache.
+	 */
+	private _getTransactionCache(): ITransactionCache {
+		let cache = TransactionCaches.get(this.config);
+		if (!cache) {
+			cache = { transactionAt: 0 };
+			TransactionCaches.set(this.config, cache);
+		}
+		return cache;
+	}
+
+	/**
 	 * Generates the header for the transaction ID.
 	 *
 	 * @param method - The target method.
@@ -101,11 +167,8 @@ export class FetcherService {
 	 * @returns The header containing the transaction ID.
 	 */
 	private async _getTransactionHeader(method: string, url: string): Promise<ITransactionHeader> {
-		// Get the X homepage HTML document (using utility function)
-		const document = await this._handleXMigration();
-
-		// Create and initialize ClientTransaction instance
-		const transaction = await ClientTransaction.create(document);
+		// Getting the cached (or freshly created) transaction client
+		const transaction = await this._getTransaction();
 
 		// Getting the URL path excluding all params
 		const path = new URL(url).pathname.split('?')[0].trim();
@@ -189,6 +252,17 @@ export class FetcherService {
 
 		// Return final DOM document
 		return document;
+	}
+
+	/**
+	 * Drops the cached transaction client, so the next request fetches a fresh one.
+	 */
+	private _invalidateTransaction(): void {
+		const cache = TransactionCaches.get(this.config);
+		if (cache) {
+			cache.transaction = undefined;
+			cache.transactionAt = 0;
+		}
 	}
 
 	/**
@@ -348,6 +422,10 @@ export class FetcherService {
 				// Else, save the error and delegate error handling
 				else {
 					error = err;
+
+					// The transaction client may be stale (e.g. X rotated its homepage keys), so refresh it next time
+					this._invalidateTransaction();
+
 					this._errorHandler.handle(err);
 				}
 			} finally {
