@@ -184,8 +184,6 @@ export * from './types/ErrorHandler';
 export * from './types/RettiwtConfig';
 export * from './types/TransactionId';
 export * from './types/XChatSession';
-export * from './helper/TransactionId';
-export * from './helper/XHomepage';
 export { IConversationTimelineResponse as IRawConversationTimelineResponse } from './types/raw/dm/Conversation';
 export { IConversationPageResponse as IRawConversationPageResponse } from './types/raw/dm/ConversationPage';
 export { IInitialXChatPageResponse as IRawInitialXChatPageResponse } from './types/raw/dm/InitialXChatPage';

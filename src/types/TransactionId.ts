@@ -9,15 +9,6 @@ export interface ITransactionIdInput {
 	path: string;
 }
 
-/** The resolved X homepage in both raw and parsed forms. */
-export interface IXHomepage {
-	/** The parsed X homepage document. */
-	document: Document;
-
-	/** The raw HTML of the X homepage. */
-	html: string;
-}
-
 /**
  * A function that generates an X client transaction ID.
  *
