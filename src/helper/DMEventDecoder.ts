@@ -1,4 +1,4 @@
-import { IXChatDecryptor, IXChatEvent, XChatConversationKey } from '../types/XChatSession';
+import { IXChatDecryptor, IXChatDecryptResult, IXChatEvent, XChatConversationKey } from '../types/XChatSession';
 
 import { decryptPayload } from './XChatCrypto';
 
@@ -171,23 +171,23 @@ function decodeXChatEvents(
 		return decodedByEvent;
 	}
 
-	let result;
+	let result: IXChatDecryptResult;
 	try {
 		result = session.decryptEvents([...(options?.keyChangeEvents ?? []), ...encodedEvents]);
 	} catch {
 		return decodedByEvent;
 	}
 
-	for (const message of result.messages) {
-		if (!message.originalB64) {
+	for (const event of result.events) {
+		if (!event.originalB64) {
 			continue;
 		}
 
-		const decoded = decodeXChatEvent(message.event);
+		const decoded = decodeXChatEvent(event.event);
 		// Remember every event handled by the SDK. A handled reaction or control
 		// event intentionally maps to undefined and must not become an empty
 		// encrypted-message shell through the manual-key fallback below.
-		decodedByEvent.set(message.originalB64, decoded);
+		decodedByEvent.set(event.originalB64, decoded);
 	}
 
 	return decodedByEvent;
@@ -239,7 +239,9 @@ function readFieldAsString(fields: ITlvField[], fieldId: number): string | undef
 	}
 
 	if (field.kind === 'u32' || field.kind === 'u64') {
-		return field.kind === 'u32' ? String(field.value as number) : String(field.value as bigint);
+		/* eslint-disable @typescript-eslint/no-base-to-string */
+		return field.kind === 'u32' ? String(field.value) : String(field.value);
+		/* eslint-enable @typescript-eslint/no-base-to-string */
 	}
 
 	if (field.kind === 'bool') {

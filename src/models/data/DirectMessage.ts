@@ -14,10 +14,7 @@ import { IXChatMessage } from '../../types/raw/dm/XChatMessage';
  */
 function isInboxInitialResponse(
 	response:
-		| IInboxInitialResponse
-		| IConversationTimelineResponse
-		| IInboxTimelineResponse
-		| IConversationPageResponse,
+		IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 ): response is IInboxInitialResponse {
 	return 'inbox_initial_state' in response;
 }
@@ -27,10 +24,7 @@ function isInboxInitialResponse(
  */
 function isConversationTimelineResponse(
 	response:
-		| IInboxInitialResponse
-		| IConversationTimelineResponse
-		| IInboxTimelineResponse
-		| IConversationPageResponse,
+		IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 ): response is IConversationTimelineResponse {
 	return 'conversation_timeline' in response;
 }
@@ -40,10 +34,7 @@ function isConversationTimelineResponse(
  */
 function isInboxTimelineResponse(
 	response:
-		| IInboxInitialResponse
-		| IConversationTimelineResponse
-		| IInboxTimelineResponse
-		| IConversationPageResponse,
+		IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 ): response is IInboxTimelineResponse {
 	return 'inbox_timeline' in response;
 }
@@ -53,10 +44,7 @@ function isInboxTimelineResponse(
  */
 function isConversationPageResponse(
 	response:
-		| IInboxInitialResponse
-		| IConversationTimelineResponse
-		| IInboxTimelineResponse
-		| IConversationPageResponse,
+		IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 ): response is IConversationPageResponse {
 	return 'data' in response && 'get_conversation_page' in (response.data ?? {});
 }
@@ -324,10 +312,7 @@ export class DirectMessage implements IDirectMessage {
 	 */
 	public static list(
 		response:
-			| IInboxInitialResponse
-			| IConversationTimelineResponse
-			| IInboxTimelineResponse
-			| IConversationPageResponse,
+			IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 		options?: IDecodedConversationMessageOptions,
 	): DirectMessage[] {
 		const messages: DirectMessage[] = [];
@@ -350,10 +335,7 @@ export class DirectMessage implements IDirectMessage {
 	 */
 	public static listFromResponse(
 		response:
-			| IInboxInitialResponse
-			| IConversationTimelineResponse
-			| IInboxTimelineResponse
-			| IConversationPageResponse,
+			IInboxInitialResponse | IConversationTimelineResponse | IInboxTimelineResponse | IConversationPageResponse,
 		options?: IDecodedConversationMessageOptions,
 	): DirectMessage[] {
 		return DirectMessage.list(response, options);

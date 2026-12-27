@@ -108,7 +108,7 @@ export class DMRequests {
 
 		return {
 			method: 'get',
-			url: 'https://api.x.com/graphql/IVlXls9JTnbgQ1gxsGAfJA/GetConversationPageQuery',
+			url: 'https://api.x.com/graphql/GX9ZijkxG8AqRMQVD7hMnQ/GetConversationPageQuery',
 			params: {
 				variables: JSON.stringify(variables),
 			},
@@ -180,6 +180,25 @@ export class DMRequests {
 				/* eslint-disable @typescript-eslint/naming-convention */
 				max_id: maxId,
 				dm_users: false,
+			},
+			paramsSerializer: { encode: encodeURIComponent },
+		};
+	}
+
+	public static xChatInitialPage(): AxiosRequestConfig {
+		const variables: Record<string, unknown> = {
+			/* eslint-disable @typescript-eslint/naming-convention */
+			max_local_sequence_id: null,
+			query_settings: DMConversationPageQuerySettings,
+			message_pull_version: null,
+			/* eslint-enable @typescript-eslint/naming-convention */
+		};
+
+		return {
+			method: 'get',
+			url: 'https://api.x.com/graphql/-aI1NR60knSOoULCU4Nrng/GetInitialXChatPageQuery',
+			params: {
+				variables: JSON.stringify(variables),
 			},
 			paramsSerializer: { encode: encodeURIComponent },
 		};

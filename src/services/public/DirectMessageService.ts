@@ -1,6 +1,5 @@
 import { Extractors } from '../../collections/Extractors';
 import { ResourceType } from '../../enums/Resource';
-import { decodeMessages } from '../../helper/DMEventDecoder';
 import { Conversation } from '../../models/data/Conversation';
 import { Inbox } from '../../models/data/Inbox';
 import { RettiwtConfig } from '../../models/RettiwtConfig';
@@ -9,8 +8,9 @@ import { IDMConversationOptions } from '../../types/args/FetchArgs';
 import { IConversationPageResponse } from '../../types/raw/dm/ConversationPage';
 import { IInboxInitialResponse, Conversation as RawConversation } from '../../types/raw/dm/InboxInitial';
 import { IInboxTimelineResponse } from '../../types/raw/dm/InboxTimeline';
+import { IInitialXChatPageResponse, IXChatInboxPageConversationData } from '../../types/raw/dm/InitialXChatPage';
 import { IXChatPublicKeysResponse } from '../../types/raw/dm/XChatPublicKeys';
-import { IXChatSigningKey } from '../../types/XChatSession';
+import { IXChatPublicKeyRecords, IXChatSigningKey } from '../../types/XChatSession';
 
 import { FetcherService } from './FetcherService';
 
@@ -45,6 +45,39 @@ export class DirectMessageService extends FetcherService {
 		return /^\d+-\d+$/.test(conversationId) ? conversationId.replace('-', ':') : conversationId;
 	}
 
+	private static _toPublicKeyRecords(response: IXChatPublicKeysResponse): IXChatPublicKeyRecords {
+		const records: IXChatPublicKeyRecords = {};
+
+		for (const user of response.data?.user_results_by_rest_ids ?? []) {
+			const userId = user.rest_id;
+			if (!userId) {
+				continue;
+			}
+
+			for (const record of user.result?.get_public_keys?.public_keys_with_token_map ?? []) {
+				const metadata = record.public_key_with_metadata;
+				const key = metadata?.public_key;
+				if (
+					!metadata?.version ||
+					!key?.signing_public_key ||
+					!key.public_key ||
+					!key.identity_public_key_signature
+				) {
+					continue;
+				}
+
+				(records[userId] ??= []).push({
+					publicKeyVersion: metadata.version,
+					publicKey: key.public_key,
+					signingPublicKey: key.signing_public_key,
+					identityPublicKeySignature: key.identity_public_key_signature,
+				});
+			}
+		}
+
+		return records;
+	}
+
 	private static _toSigningKeys(response: IXChatPublicKeysResponse): IXChatSigningKey[] {
 		return (response.data?.user_results_by_rest_ids ?? []).flatMap((user) =>
 			(user.result?.get_public_keys?.public_keys_with_token_map ?? []).flatMap((record) => {
@@ -73,10 +106,31 @@ export class DirectMessageService extends FetcherService {
 		);
 	}
 
+	private _cacheConversationData(conversationItems: IXChatInboxPageConversationData[]): void {
+		for (const conversationData of conversationItems) {
+			this._xChatSession?.setConversationData(
+				conversationData.conversation_detail.conversation_id,
+				conversationData,
+			);
+		}
+	}
+
 	private _cacheConversationMetadata(conversations?: Record<string, RawConversation>): void {
 		for (const [conversationId, conversation] of Object.entries(conversations ?? {})) {
 			this._conversationMetadata.set(DirectMessageService._normalizeConversationId(conversationId), conversation);
 		}
+	}
+
+	private async _getConversationData(conversationId: string): Promise<IXChatInboxPageConversationData | undefined> {
+		const cached = this._xChatSession?.getConversationData(conversationId);
+		if (cached) {
+			return cached;
+		}
+
+		const response = await this.request<IInitialXChatPageResponse>(ResourceType.DM_XCHAT_INITIAL_PAGE, {});
+		this._cacheConversationData(response.data.data?.get_initial_chat_page?.items);
+
+		return this._xChatSession?.getConversationData(conversationId);
 	}
 
 	private async _getConversationMetadata(conversationId: string): Promise<RawConversation | undefined> {
@@ -108,21 +162,49 @@ export class DirectMessageService extends FetcherService {
 		).data;
 	}
 
-	private async _setConversationSigningKeys(
-		events: string[],
-		conversationId: string,
-		metadata?: RawConversation,
-	): Promise<void> {
-		if (!this._xChatSession?.isUnlocked) {
-			return;
+	/* Hook for chat.setResolvePublicKeys to get missing signing keys on demand
+		 The hook is only used while using chat's async methods (e.g. decryptEventsAsync)
+		 Note: Using chat.setResolvePublicKeys will set setCacheKeys(true) */
+	private readonly _publicKeysResolver = async (userIds: string[]): Promise<IXChatPublicKeyRecords> => {
+		const response = await this._getXChatPublicKeys(userIds);
+		return DirectMessageService._toPublicKeyRecords(response);
+	};
+
+	private async _setConversationKeys(conversationId: string): Promise<void> {
+		if (!this._xChatSession) return;
+
+		const item = await this._getConversationData(conversationId);
+		if (!item) return;
+
+		/* decryptEventsAsync will cache the conversation keys from the keychange
+				events if setCacheKeys(true)
+			 Missing signing keys will trigger the _publicKeysResolver  */
+		const latestConvKeyChangeEvents = item.latest_conversation_key_change_events;
+		if (latestConvKeyChangeEvents) {
+			await this._xChatSession.decryptEventsAsync({ events: latestConvKeyChangeEvents });
+		}
+	}
+
+	private async _setSigningKeys(conversationId: string): Promise<void> {
+		if (!this._xChatSession) return;
+
+		const conversationData = await this._getConversationData(conversationId);
+		if (!conversationData) return;
+
+		const ids = new Set<string>();
+
+		if (this.config.userId) ids.add(this.config.userId);
+		for (const users of [
+			conversationData?.conversation_detail.group_members_results,
+			conversationData?.conversation_detail.group_removed_users_results,
+			conversationData?.conversation_detail.participants_results,
+		]) {
+			users?.forEach((u) => ids.add(u.rest_id));
 		}
 
-		const senderIds = decodeMessages(events).map((event) => event.senderId);
-		const participantIds = conversationId.includes(':')
-			? conversationId.split(':')
-			: (metadata?.participants.map((participant) => participant.user_id) ?? []);
-		const response = await this._getXChatPublicKeys([...senderIds, ...participantIds, this.config.userId ?? '']);
-		this._xChatSession.setSigningKeys(DirectMessageService._toSigningKeys(response));
+		const publicKeyResponse = await this._getXChatPublicKeys([...ids]);
+		const signingKeys = DirectMessageService._toSigningKeys(publicKeyResponse);
+		this._xChatSession?.setSigningKeys(signingKeys);
 	}
 
 	/**
@@ -242,6 +324,7 @@ export class DirectMessageService extends FetcherService {
 		const cursor = typeof cursorOrOptions === 'string' ? cursorOrOptions : undefined;
 		const conversationOptions = typeof cursorOrOptions === 'object' ? cursorOrOptions : options;
 		const xChatSession = conversationOptions?.xChatSession ?? this._xChatSession ?? this.config.xChatSession;
+
 		const conversationKeys = {
 			...this.config.xChatConversationKeys,
 			...conversationOptions?.xChatConversationKeys,
@@ -259,23 +342,24 @@ export class DirectMessageService extends FetcherService {
 			conversationKeys[normalizedConversationId] = providedConversationKey;
 		}
 
+		if (xChatSession && xChatSession === this._xChatSession) {
+			await this._setSigningKeys(normalizedConversationId);
+			if (Object.keys(conversationKeys).length === 0) {
+				this._xChatSession.setResolvePublicKeys(this._publicKeysResolver);
+				await this._setConversationKeys(normalizedConversationId);
+			}
+		}
+
 		// Fetching raw conversation page
 		const response = await this.request<IConversationPageResponse>(resource, {
 			conversationId: normalizedConversationId,
 			maxId: cursor,
 		});
-		const encodedEvents = response.data.data?.get_conversation_page?.encoded_message_events ?? [];
+
 		const keyChangeEvents = response.data.data?.get_conversation_page?.missing_conversation_key_change_events ?? [];
 		const conversationMetadata = normalizedConversationId.includes(':')
 			? undefined
 			: await this._getConversationMetadata(normalizedConversationId);
-		if (xChatSession === this._xChatSession) {
-			await this._setConversationSigningKeys(
-				[...keyChangeEvents, ...encodedEvents],
-				normalizedConversationId,
-				conversationMetadata,
-			);
-		}
 
 		// Deserializing response
 		const data = Conversation.fromConversationPage(

@@ -18,10 +18,7 @@ import { DirectMessage } from './DirectMessage';
  */
 function isConversationTimelineResponse(
 	response:
-		| IConversationTimelineResponse
-		| IConversationPageResponse
-		| IInboxInitialResponse
-		| IInboxTimelineResponse,
+		IConversationTimelineResponse | IConversationPageResponse | IInboxInitialResponse | IInboxTimelineResponse,
 ): response is IConversationTimelineResponse {
 	return 'conversation_timeline' in response;
 }
@@ -31,10 +28,7 @@ function isConversationTimelineResponse(
  */
 function isConversationPageResponse(
 	response:
-		| IConversationTimelineResponse
-		| IConversationPageResponse
-		| IInboxInitialResponse
-		| IInboxTimelineResponse,
+		IConversationTimelineResponse | IConversationPageResponse | IInboxInitialResponse | IInboxTimelineResponse,
 ): response is IConversationPageResponse {
 	return 'data' in response && 'get_conversation_page' in (response.data ?? {});
 }
@@ -44,10 +38,7 @@ function isConversationPageResponse(
  */
 function isInboxInitialResponse(
 	response:
-		| IConversationTimelineResponse
-		| IConversationPageResponse
-		| IInboxInitialResponse
-		| IInboxTimelineResponse,
+		IConversationTimelineResponse | IConversationPageResponse | IInboxInitialResponse | IInboxTimelineResponse,
 ): response is IInboxInitialResponse {
 	return 'inbox_initial_state' in response;
 }
@@ -57,10 +48,7 @@ function isInboxInitialResponse(
  */
 function isInboxTimelineResponse(
 	response:
-		| IConversationTimelineResponse
-		| IConversationPageResponse
-		| IInboxInitialResponse
-		| IInboxTimelineResponse,
+		IConversationTimelineResponse | IConversationPageResponse | IInboxInitialResponse | IInboxTimelineResponse,
 ): response is IInboxTimelineResponse {
 	return 'inbox_timeline' in response;
 }
@@ -378,10 +366,7 @@ export class Conversation implements IConversation {
 	 */
 	public static listFromResponse(
 		response:
-			| IConversationTimelineResponse
-			| IConversationPageResponse
-			| IInboxInitialResponse
-			| IInboxTimelineResponse,
+			IConversationTimelineResponse | IConversationPageResponse | IInboxInitialResponse | IInboxTimelineResponse,
 	): Conversation[] {
 		if (isConversationTimelineResponse(response)) {
 			const conversation = Conversation.fromConversationTimeline(response);
