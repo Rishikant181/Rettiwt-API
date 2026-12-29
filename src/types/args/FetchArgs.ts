@@ -207,6 +207,19 @@ export interface ISpaceDetailsOptions {
 }
 
 /**
+ * Options for fetching the users who engaged with a tweet via retweets and quotes.
+ *
+ * @public
+ */
+export interface IRetweetersOptions {
+	/** Whether to return only the users who quoted the tweet (excludes plain retweeters). */
+	quotersOnly?: boolean;
+
+	/** Whether to include users who quoted the tweet alongside plain retweeters (merged and de-duplicated). */
+	includeQuoters?: boolean;
+}
+
+/**
  * The filter to be used for searching tweets.
  *
  * @public

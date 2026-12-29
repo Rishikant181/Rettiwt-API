@@ -174,12 +174,40 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 		.argument('<id>', 'The id of the tweet')
 		.argument('[count]', 'The number of retweeters to fetch')
 		.argument('[cursor]', 'The cursor to the batch of retweeters to fetch')
+		.option('--quoters-only', 'Return only the users who quoted the tweet')
+		.option('--include-quoters', 'Also include the users who quoted the tweet')
+		.action(
+			async (
+				id: string,
+				count?: string,
+				cursor?: string,
+				options?: { quotersOnly?: boolean; includeQuoters?: boolean },
+			) => {
+				try {
+					const users = await rettiwt.tweet.retweeters(id, count ? parseInt(count) : undefined, cursor, {
+						quotersOnly: options?.quotersOnly,
+						includeQuoters: options?.includeQuoters,
+					});
+					output(users);
+				} catch (error) {
+					output(error instanceof Error ? error.message : error);
+				}
+			},
+		);
+
+	// Quoters
+	tweet
+		.command('quoters')
+		.description('Fetch the list of users who quoted the given tweet')
+		.argument('<id>', 'The id of the tweet')
+		.argument('[count]', 'The number of quote tweets to inspect')
+		.argument('[cursor]', 'The cursor to the batch of quote tweets to fetch')
 		.action(async (id: string, count?: string, cursor?: string) => {
 			try {
-				const users = await rettiwt.tweet.retweeters(id, count ? parseInt(count) : undefined, cursor);
+				const users = await rettiwt.tweet.quoters(id, count ? parseInt(count) : undefined, cursor);
 				output(users);
 			} catch (error) {
-				output(error);
+				output(error instanceof Error ? error.message : error);
 			}
 		});
 
