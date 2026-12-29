@@ -306,6 +306,9 @@ export class TweetRequests {
 					attachment_url: parsedArgs.quote ? `https://x.com/i/status/${parsedArgs.quote}` : undefined,
 					media: parsedArgs.media ? new MediaVariable(parsedArgs.media) : undefined,
 					reply: parsedArgs.replyTo ? new ReplyVariable(parsedArgs.replyTo) : undefined,
+					...(parsedArgs.replySettings && parsedArgs.replySettings !== 'everyone'
+						? { conversation_control: { mode: parsedArgs.replySettings } }
+						: {}),
 					semantic_annotation_ids: [],
 				},
 				features: {
