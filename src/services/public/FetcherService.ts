@@ -35,6 +35,9 @@ interface ITransactionCache {
 
 	/** Timestamp (ms) at which the cached transaction client was created. */
 	transactionAt: number;
+
+	/** Incremented on invalidation, so in-flight creations started before it are not cached. */
+	version: number;
 }
 
 /** How long a transaction client stays valid before the X homepage is fetched again (ms). */
@@ -125,20 +128,29 @@ export class FetcherService {
 		}
 
 		if (!cache.pending) {
-			cache.pending = (async (): Promise<ClientTransaction> => {
+			const version = cache.version;
+
+			const pending: Promise<ClientTransaction> = (async (): Promise<ClientTransaction> => {
 				// Get the X homepage HTML document (using utility function)
 				const document = await this._handleXMigration();
 
 				// Create and initialize ClientTransaction instance
 				const transaction = await ClientTransaction.create(document);
 
-				cache.transaction = transaction;
-				cache.transactionAt = Date.now();
+				// Only cache the transaction if the cache wasn't invalidated while it was being created
+				if (cache.version === version) {
+					cache.transaction = transaction;
+					cache.transactionAt = Date.now();
+				}
 
 				return transaction;
 			})().finally(() => {
-				cache.pending = undefined;
+				if (cache.pending === pending) {
+					cache.pending = undefined;
+				}
 			});
+
+			cache.pending = pending;
 		}
 
 		return cache.pending;
@@ -152,7 +164,7 @@ export class FetcherService {
 	private _getTransactionCache(): ITransactionCache {
 		let cache = TransactionCaches.get(this.config);
 		if (!cache) {
-			cache = { transactionAt: 0 };
+			cache = { transactionAt: 0, version: 0 };
 			TransactionCaches.set(this.config, cache);
 		}
 		return cache;
@@ -260,8 +272,10 @@ export class FetcherService {
 	private _invalidateTransaction(): void {
 		const cache = TransactionCaches.get(this.config);
 		if (cache) {
+			cache.version++;
 			cache.transaction = undefined;
 			cache.transactionAt = 0;
+			cache.pending = undefined;
 		}
 	}
 
@@ -417,6 +431,11 @@ export class FetcherService {
 				// If it's an error 404, retry
 				if (isAxiosError(err) && err.status === 404) {
 					error = err;
+
+					// A stale transaction client also surfaces as 404 (e.g. X rotated its homepage keys),
+					// so drop the cached client instead of reusing it on the next attempt
+					this._invalidateTransaction();
+
 					continue;
 				}
 				// Else, save the error and delegate error handling
