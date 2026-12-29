@@ -1,5 +1,6 @@
 import { CalendarProvider, CallRsvpStatus } from '../../enums/Call';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
+import { TweetReplySettings } from '../../enums/Tweet';
 import {
 	ICallCustomization,
 	ICallOccurrenceOptions,
@@ -13,7 +14,6 @@ import {
 	INewTweetMedia,
 	IPostArgs,
 	IUploadArgs,
-	TweetReplySettings,
 } from '../../types/args/PostArgs';
 
 import { ProfileUpdateOptions } from './ProfileArgs';

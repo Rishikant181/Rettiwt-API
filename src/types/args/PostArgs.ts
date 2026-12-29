@@ -1,5 +1,6 @@
 import { CalendarColor, CalendarProvider, CallRecurrenceScope, CallRsvpStatus } from '../../enums/Call';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
+import { TweetReplySettings } from '../../enums/Tweet';
 
 import { IProfileUpdateOptions } from './ProfileArgs';
 
@@ -246,13 +247,6 @@ export interface IListUpdates {
 	/** Whether the list is private. */
 	isPrivate?: boolean;
 }
-
-/**
- * Who is allowed to reply to a posted tweet.
- *
- * @public
- */
-export type TweetReplySettings = 'everyone' | 'following' | 'mentionedUsers';
 
 /**
  * Configuration for the new tweet to be posted.

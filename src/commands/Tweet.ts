@@ -1,7 +1,7 @@
 import { Command, createCommand } from 'commander';
 
 import { SensitiveWarning } from '../enums/SensitiveWarning';
-import { TweetRepliesSortType } from '../enums/Tweet';
+import { TweetRepliesSortType, TweetReplySettings } from '../enums/Tweet';
 import { output } from '../helper/CliUtils';
 import { TweetFilter } from '../models/args/FetchArgs';
 import { Rettiwt } from '../Rettiwt';
@@ -111,19 +111,37 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 			'-r, --reply [string]',
 			'The id of the tweet to which the reply is to be made, if the tweet is to be a reply',
 		)
-		.action(async (text: string, options?: { media?: string; quote?: string; reply?: string }) => {
-			try {
-				const result = await rettiwt.tweet.post({
-					text: text,
-					media: options?.media ? options?.media.split(',').map((item) => ({ id: item })) : undefined,
-					quote: options?.quote,
-					replyTo: options?.reply,
-				});
-				output(result);
-			} catch (error) {
-				output(error);
-			}
-		});
+		.option(
+			'-s, --reply-settings <settings>',
+			`Who can reply to the tweet (${Object.values(TweetReplySettings).join(', ')})`,
+		)
+		.action(
+			async (
+				text: string,
+				options?: { media?: string; quote?: string; reply?: string; replySettings?: string },
+			) => {
+				try {
+					if (
+						options?.replySettings &&
+						!Object.values(TweetReplySettings).includes(options.replySettings as TweetReplySettings)
+					) {
+						throw new Error(
+							`Invalid reply settings '${options.replySettings}'. Valid values: ${Object.values(TweetReplySettings).join(', ')}`,
+						);
+					}
+					const result = await rettiwt.tweet.post({
+						text: text,
+						media: options?.media ? options?.media.split(',').map((item) => ({ id: item })) : undefined,
+						quote: options?.quote,
+						replyTo: options?.reply,
+						replySettings: options?.replySettings as TweetReplySettings | undefined,
+					});
+					output(result);
+				} catch (error) {
+					output(error instanceof Error ? error.message : error);
+				}
+			},
+		);
 
 	// Replies
 	tweet
