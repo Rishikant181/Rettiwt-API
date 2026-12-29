@@ -248,6 +248,17 @@ export interface IListUpdates {
 }
 
 /**
+ * The category of an uploaded media item, sent to X as `media_category`.
+ *
+ * @remarks
+ * - `tweet_image`, `tweet_gif`, `tweet_video`: media to be attached to a tweet.
+ * - `dm_image`, `dm_gif`, `dm_video`: media to be sent in a direct message.
+ *
+ * @public
+ */
+export type MediaCategory = 'tweet_image' | 'tweet_gif' | 'tweet_video' | 'dm_image' | 'dm_gif' | 'dm_video';
+
+/**
  * Configuration for the new tweet to be posted.
  *
  * @public
@@ -311,6 +322,14 @@ export interface IUploadArgs {
 
 	/** The media file to be uploaded. */
 	media?: string | ArrayBuffer;
+
+	/**
+	 * The category of the media to upload, sent as `media_category` on the upload INIT request.
+	 *
+	 * @remarks
+	 * Use `tweet_gif` / `dm_gif` for silent looping mp4 files that should behave as GIFs.
+	 */
+	mediaCategory?: MediaCategory;
 
 	/**
 	 * The size (in bytes) of the media file to be uploaded.

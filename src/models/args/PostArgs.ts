@@ -13,6 +13,7 @@ import {
 	INewTweetMedia,
 	IPostArgs,
 	IUploadArgs,
+	MediaCategory,
 } from '../../types/args/PostArgs';
 
 import { ProfileUpdateOptions } from './ProfileArgs';
@@ -207,6 +208,7 @@ export class NewTweetMedia implements INewTweetMedia {
 export class UploadArgs implements IUploadArgs {
 	public id?: string;
 	public media?: string | ArrayBuffer;
+	public mediaCategory?: MediaCategory;
 	public size?: number;
 
 	/**
@@ -217,6 +219,7 @@ export class UploadArgs implements IUploadArgs {
 		this.size = args.size;
 		this.media = args.media;
 		this.id = args.id;
+		this.mediaCategory = args.mediaCategory;
 	}
 }
 
