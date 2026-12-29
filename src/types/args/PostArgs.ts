@@ -1,4 +1,5 @@
 import { CalendarColor, CalendarProvider, CallRecurrenceScope, CallRsvpStatus } from '../../enums/Call';
+import { MediaCategory } from '../../enums/Media';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
 
 import { IProfileUpdateOptions } from './ProfileArgs';
@@ -246,17 +247,6 @@ export interface IListUpdates {
 	/** Whether the list is private. */
 	isPrivate?: boolean;
 }
-
-/**
- * The category of an uploaded media item, sent to X as `media_category`.
- *
- * @remarks
- * - `tweet_image`, `tweet_gif`, `tweet_video`: media to be attached to a tweet.
- * - `dm_image`, `dm_gif`, `dm_video`: media to be sent in a direct message.
- *
- * @public
- */
-export type MediaCategory = 'tweet_image' | 'tweet_gif' | 'tweet_video' | 'dm_image' | 'dm_gif' | 'dm_video';
 
 /**
  * Configuration for the new tweet to be posted.

@@ -3,7 +3,8 @@ import fs from 'fs';
 import { AxiosRequestConfig } from 'axios';
 import FormData from 'form-data';
 
-import { IMediaMetadataArgs, MediaCategory } from '../types/args/PostArgs';
+import { MediaCategory } from '../enums/Media';
+import { IMediaMetadataArgs } from '../types/args/PostArgs';
 
 /**
  * Collection of requests related to media.

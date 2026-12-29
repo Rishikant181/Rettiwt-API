@@ -1,4 +1,5 @@
 import { CalendarProvider, CallRsvpStatus } from '../../enums/Call';
+import { MediaCategory } from '../../enums/Media';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
 import {
 	ICallCustomization,
@@ -13,7 +14,6 @@ import {
 	INewTweetMedia,
 	IPostArgs,
 	IUploadArgs,
-	MediaCategory,
 } from '../../types/args/PostArgs';
 
 import { ProfileUpdateOptions } from './ProfileArgs';

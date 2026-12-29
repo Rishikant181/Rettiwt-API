@@ -1,12 +1,12 @@
 import { Command, createCommand } from 'commander';
 
+import { MediaCategory } from '../enums/Media';
 import { SensitiveWarning } from '../enums/SensitiveWarning';
 import { TweetRepliesSortType } from '../enums/Tweet';
 import { output } from '../helper/CliUtils';
 import { TweetFilter } from '../models/args/FetchArgs';
 import { Rettiwt } from '../Rettiwt';
 import { ITweetFilter } from '../types/args/FetchArgs';
-import { MediaCategory } from '../types/args/PostArgs';
 
 /**
  * Creates a new 'tweet' command which uses the given Rettiwt instance.
@@ -348,23 +348,12 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 		.command('upload')
 		.description('Upload a media file and returns the alloted id (valid for 24 hrs)')
 		.argument('<path>', 'The path to the media to upload')
-		.option(
-			'-c, --category <category>',
-			'The media category (tweet_image, tweet_gif, tweet_video, dm_image, dm_gif, dm_video)',
-		)
+		.option('-c, --category <category>', `The media category (${Object.values(MediaCategory).join(', ')})`)
 		.action(async (path: string, options?: { category?: string }) => {
 			try {
-				const categories: MediaCategory[] = [
-					'tweet_image',
-					'tweet_gif',
-					'tweet_video',
-					'dm_image',
-					'dm_gif',
-					'dm_video',
-				];
-				if (options?.category && !categories.includes(options.category as MediaCategory)) {
+				if (options?.category && !Object.values(MediaCategory).includes(options.category as MediaCategory)) {
 					throw new Error(
-						`Invalid media category '${options.category}'. Valid values: ${categories.join(', ')}`,
+						`Invalid media category '${options.category}'. Valid values: ${Object.values(MediaCategory).join(', ')}`,
 					);
 				}
 				const id = await rettiwt.tweet.upload(path, {
