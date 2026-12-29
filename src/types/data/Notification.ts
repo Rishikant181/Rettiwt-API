@@ -23,4 +23,7 @@ export interface INotification {
 
 	/** The type of notification. */
 	type?: NotificationType;
+
+	/** The URL associated with the notification (e.g. a link to the target tweet), when provided by X. */
+	url?: string;
 }
