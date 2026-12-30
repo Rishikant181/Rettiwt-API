@@ -18,6 +18,7 @@ export class Notification implements INotification {
 	public receivedAt: string;
 	public target: string[];
 	public type?: NotificationType;
+	public url?: string;
 
 	/**
 	 * @param notification - The raw notification details.
@@ -40,6 +41,7 @@ export class Notification implements INotification {
 		this.type = notificationType
 			? NotificationType[notificationType as keyof typeof NotificationType]
 			: NotificationType.UNDEFINED;
+		this.url = notification.notification_url?.url;
 	}
 
 	/** The raw notification details. */
@@ -79,6 +81,7 @@ export class Notification implements INotification {
 			receivedAt: this.receivedAt,
 			target: this.target,
 			type: this.type,
+			url: this.url,
 		};
 	}
 }
