@@ -1,6 +1,7 @@
 import { AxiosRequestConfig } from 'axios';
 
 import { RawTweetRepliesSortType, RawTweetSearchResultType } from '../enums/raw/Tweet';
+import { TweetReplySettings } from '../enums/Tweet';
 import { TweetFilter } from '../models/args/FetchArgs';
 import { NewTweet } from '../models/args/PostArgs';
 import { MediaVariable, ReplyVariable } from '../models/params/Variables';
@@ -306,6 +307,9 @@ export class TweetRequests {
 					attachment_url: parsedArgs.quote ? `https://x.com/i/status/${parsedArgs.quote}` : undefined,
 					media: parsedArgs.media ? new MediaVariable(parsedArgs.media) : undefined,
 					reply: parsedArgs.replyTo ? new ReplyVariable(parsedArgs.replyTo) : undefined,
+					...(parsedArgs.replySettings && parsedArgs.replySettings !== TweetReplySettings.EVERYONE
+						? { conversation_control: { mode: parsedArgs.replySettings } }
+						: {}),
 					semantic_annotation_ids: [],
 				},
 				features: {

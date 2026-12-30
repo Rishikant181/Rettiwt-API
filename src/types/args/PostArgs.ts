@@ -1,5 +1,6 @@
 import { CalendarColor, CalendarProvider, CallRecurrenceScope, CallRsvpStatus } from '../../enums/Call';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
+import { TweetReplySettings } from '../../enums/Tweet';
 
 import { IProfileUpdateOptions } from './ProfileArgs';
 
@@ -271,6 +272,20 @@ export interface INewTweet {
 
 	/** The date/time at which the tweet is to be scheduled for posting. */
 	scheduleFor?: Date;
+
+	/**
+	 * Who is allowed to reply to the tweet.
+	 *
+	 * @defaultValue 'everyone'
+	 *
+	 * @remarks
+	 * - `'everyone'`: anyone can reply.
+	 * - `'following'`: only accounts the author follows can reply.
+	 * - `'mentionedUsers'`: only accounts mentioned in the tweet can reply.
+	 *
+	 * Only applies to `tweet.post` for regular (up to 280 character) tweets. Ignored for scheduled tweets and long-form tweets.
+	 */
+	replySettings?: TweetReplySettings;
 
 	/**
 	 * The text for the tweet to be created.

@@ -1,5 +1,6 @@
 import { CalendarProvider, CallRsvpStatus } from '../../enums/Call';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
+import { TweetReplySettings } from '../../enums/Tweet';
 import {
 	ICallCustomization,
 	ICallOccurrenceOptions,
@@ -165,6 +166,7 @@ export class ListUpdates implements IListUpdates {
 export class NewTweet implements INewTweet {
 	public media?: NewTweetMedia[];
 	public quote?: string;
+	public replySettings?: TweetReplySettings;
 	public replyTo?: string;
 	public scheduleFor?: Date;
 	public text: string;
@@ -175,6 +177,7 @@ export class NewTweet implements INewTweet {
 	public constructor(newTweet: INewTweet) {
 		this.media = newTweet.media;
 		this.quote = newTweet.quote;
+		this.replySettings = newTweet.replySettings;
 		this.replyTo = newTweet.replyTo;
 		this.scheduleFor = newTweet.scheduleFor;
 		this.text = newTweet.text ?? '';

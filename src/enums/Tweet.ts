@@ -6,3 +6,14 @@ export enum TweetRepliesSortType {
 	LATEST = 'LATEST',
 	RELEVANCE = 'RELEVANCE',
 }
+
+/**
+ * Who is allowed to reply to a posted tweet.
+ *
+ * @public
+ */
+export enum TweetReplySettings {
+	EVERYONE = 'everyone',
+	FOLLOWING = 'following',
+	MENTIONED_USERS = 'mentionedUsers',
+}
