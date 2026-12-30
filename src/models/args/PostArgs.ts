@@ -1,4 +1,5 @@
 import { CalendarProvider, CallRsvpStatus } from '../../enums/Call';
+import { MediaCategory } from '../../enums/Media';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
 import { TweetReplySettings } from '../../enums/Tweet';
 import {
@@ -210,6 +211,7 @@ export class NewTweetMedia implements INewTweetMedia {
 export class UploadArgs implements IUploadArgs {
 	public id?: string;
 	public media?: string | ArrayBuffer;
+	public mediaCategory?: MediaCategory;
 	public size?: number;
 
 	/**
@@ -220,6 +222,7 @@ export class UploadArgs implements IUploadArgs {
 		this.size = args.size;
 		this.media = args.media;
 		this.id = args.id;
+		this.mediaCategory = args.mediaCategory;
 	}
 }
 

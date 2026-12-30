@@ -1,5 +1,6 @@
 import { Command, createCommand } from 'commander';
 
+import { MediaCategory } from '../enums/Media';
 import { SensitiveWarning } from '../enums/SensitiveWarning';
 import { TweetRepliesSortType, TweetReplySettings } from '../enums/Tweet';
 import { output } from '../helper/CliUtils';
@@ -365,12 +366,20 @@ function createTweetCommand(rettiwt: Rettiwt): Command {
 		.command('upload')
 		.description('Upload a media file and returns the alloted id (valid for 24 hrs)')
 		.argument('<path>', 'The path to the media to upload')
-		.action(async (path: string) => {
+		.option('-c, --category <category>', `The media category (${Object.values(MediaCategory).join(', ')})`)
+		.action(async (path: string, options?: { category?: string }) => {
 			try {
-				const id = await rettiwt.tweet.upload(path);
+				if (options?.category && !Object.values(MediaCategory).includes(options.category as MediaCategory)) {
+					throw new Error(
+						`Invalid media category '${options.category}'. Valid values: ${Object.values(MediaCategory).join(', ')}`,
+					);
+				}
+				const id = await rettiwt.tweet.upload(path, {
+					mediaCategory: options?.category as MediaCategory | undefined,
+				});
 				output(id);
 			} catch (error) {
-				output(error);
+				output(error instanceof Error ? error.message : error);
 			}
 		});
 

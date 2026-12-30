@@ -3,6 +3,7 @@ import fs from 'fs';
 import { AxiosRequestConfig } from 'axios';
 import FormData from 'form-data';
 
+import { MediaCategory } from '../enums/Media';
 import { IMediaMetadataArgs } from '../types/args/PostArgs';
 
 /**
@@ -83,8 +84,9 @@ export class MediaRequests {
 
 	/**
 	 * @param size - The size (in bytes) of the media item to be uploaded.
+	 * @param mediaCategory - The category of the media item (e.g. `tweet_gif`, `dm_gif`), if any.
 	 */
-	public static initializeUpload(size: number): AxiosRequestConfig {
+	public static initializeUpload(size: number, mediaCategory?: MediaCategory): AxiosRequestConfig {
 		return {
 			method: 'post',
 			headers: { referer: 'https://x.com' },
@@ -93,6 +95,7 @@ export class MediaRequests {
 				/* eslint-disable @typescript-eslint/naming-convention */
 				command: 'INIT',
 				total_bytes: size,
+				...(mediaCategory !== undefined && { media_category: mediaCategory }),
 				/* eslint-enable @typescript-eslint/naming-convention */
 			},
 		};

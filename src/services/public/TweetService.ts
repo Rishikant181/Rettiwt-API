@@ -9,7 +9,7 @@ import { User } from '../../models/data/User';
 
 import { RettiwtConfig } from '../../models/RettiwtConfig';
 import { ITweetFilter } from '../../types/args/FetchArgs';
-import { IMediaMetadataArgs, INewTweet } from '../../types/args/PostArgs';
+import { IMediaMetadataArgs, INewTweet, IUploadArgs } from '../../types/args/PostArgs';
 import { IMediaInitializeUploadResponse } from '../../types/raw/media/InitalizeUpload';
 
 import { ITweetBookmarkResponse } from '../../types/raw/tweet/Bookmark';
@@ -947,13 +947,14 @@ export class TweetService extends FetcherService {
 	 * - The uploaded media exists for 24 hrs within which it can be included in a tweet to be posted.
 	 * If not posted in a tweet within this period, the uploaded media is removed.
 	 * - Instead of a path to the media, an ArrayBuffer containing the media can also be uploaded.
+	 * - Use `options.mediaCategory` (e.g. `tweet_gif` or `dm_gif`) for silent looping mp4 files that should behave as GIFs.
 	 */
-	public async upload(media: string | ArrayBuffer): Promise<string> {
+	public async upload(media: string | ArrayBuffer, options?: Pick<IUploadArgs, 'mediaCategory'>): Promise<string> {
 		// INITIALIZE
 		const size = typeof media == 'string' ? statSync(media).size : media.byteLength;
 		const id: string = (
 			await this.request<IMediaInitializeUploadResponse>(ResourceType.MEDIA_UPLOAD_INITIALIZE, {
-				upload: { size: size },
+				upload: { size: size, mediaCategory: options?.mediaCategory },
 			})
 		).data.media_id_string;
 

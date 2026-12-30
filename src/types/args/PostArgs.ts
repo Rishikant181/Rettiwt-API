@@ -1,4 +1,5 @@
 import { CalendarColor, CalendarProvider, CallRecurrenceScope, CallRsvpStatus } from '../../enums/Call';
+import { MediaCategory } from '../../enums/Media';
 import { SensitiveWarning } from '../../enums/SensitiveWarning';
 import { TweetReplySettings } from '../../enums/Tweet';
 
@@ -326,6 +327,14 @@ export interface IUploadArgs {
 
 	/** The media file to be uploaded. */
 	media?: string | ArrayBuffer;
+
+	/**
+	 * The category of the media to upload, sent as `media_category` on the upload INIT request.
+	 *
+	 * @remarks
+	 * Use `tweet_gif` / `dm_gif` for silent looping mp4 files that should behave as GIFs.
+	 */
+	mediaCategory?: MediaCategory;
 
 	/**
 	 * The size (in bytes) of the media file to be uploaded.
